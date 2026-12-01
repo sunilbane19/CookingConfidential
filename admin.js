@@ -6,6 +6,21 @@ const list=document.querySelector('#memberList');
 const form=document.querySelector('#addUserForm');
 const baseUrl=location.href.replace(/admin\.html(?:\?.*)?$/,'');
 
+const sectionButtons=[...document.querySelectorAll('[data-admin-section]')];
+const sectionPanels={users:document.querySelector('#adminUsersPanel'),backup:document.querySelector('#adminBackupPanel')};
+const showAdminSection=key=>{
+  Object.entries(sectionPanels).forEach(([name,panel])=>{if(panel)panel.hidden=name!==key});
+  sectionButtons.forEach(button=>{
+    const active=button.dataset.adminSection===key;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-selected',active?'true':'false');
+  });
+};
+sectionButtons.forEach(button=>button.addEventListener('click',()=>{
+  showAdminSection(button.dataset.adminSection);
+}));
+
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function getOwner(){
