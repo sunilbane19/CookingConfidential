@@ -424,3 +424,38 @@ dialog .dialog-card{box-sizing:border-box;max-width:100%;min-width:0;overflow-x:
  .recipe-tabs::-webkit-scrollbar{display:none!important}
  .recipe-tabs>.tab{flex:0 0 auto!important;font-size:12px!important;padding:13px 0!important;scroll-margin-inline:18px}
 }
+
+/* Cooking Mode */
+#detailDialog.cc-cooking-mode{max-width:min(820px,96vw);width:100%;max-height:92dvh;overflow:auto}
+#detailDialog.cc-cooking-mode .dialog-card{padding:clamp(22px,4vw,42px)}
+#detailDialog.cc-cooking-mode .detail-title{font-size:clamp(25px,4vw,36px);padding-right:34px}
+.cc-cook-progress{height:7px;background:var(--line);border-radius:999px;overflow:hidden;margin:22px 0 12px}
+.cc-cook-progress-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .2s ease}
+.cc-cook-step-meta{font:600 12px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 10px}
+.cc-cook-step{font:clamp(20px,3.2vw,28px)/1.5 Georgia,serif;min-height:150px;padding:12px 0 24px;white-space:pre-wrap}
+.cc-cook-nav{display:flex;justify-content:space-between;gap:12px;margin:12px 0 22px}
+.cc-cook-nav button{min-width:120px}
+.cc-cook-ingredients{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+.cc-cook-ingredients summary{cursor:pointer;font:600 15px Arial,sans-serif;padding:8px 0}
+.cc-cook-ingredient-list{display:grid;gap:10px;margin:16px 0}
+.cc-cook-ingredient-list label{display:flex;align-items:flex-start;gap:11px;margin:0;font:15px/1.45 Arial,sans-serif;color:var(--ink)}
+.cc-cook-ingredient-list input{width:19px;height:19px;flex:0 0 19px;margin:0;accent-color:var(--accent)}
+.cc-cook-ingredient-list input:checked+span{text-decoration:line-through;color:var(--muted)}
+.cc-cook-back{margin-top:18px}
+@media(max-width:600px){#detailDialog.cc-cooking-mode{max-width:100vw;width:100vw;max-height:95dvh;border-radius:16px}#detailDialog.cc-cooking-mode .dialog-card{padding:24px 20px}.cc-cook-step{min-height:180px}}
+
+/* Cooking Mode: full method and one-click ingredient checklist */
+#detailDialog.cc-cooking-mode{max-width:min(920px,96vw);width:100%;max-height:94dvh;overflow:auto}
+#detailDialog.cc-cooking-mode .dialog-card{padding:clamp(22px,4vw,42px)}
+.cc-cook-full-method{font:clamp(20px,2.7vw,26px)/1.55 Georgia,serif;margin:22px 0 28px}
+.cc-cook-method-point{margin:0 0 1.05em;white-space:pre-wrap}
+.cc-cook-method-number{font-weight:700}
+.cc-cook-ingredients-panel{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.cc-cook-show-ingredients{width:100%;text-align:left}
+.cc-cook-ingredient-list{display:grid;gap:12px;margin:18px 0}
+.cc-cook-ingredient-list[hidden]{display:none}
+.cc-cook-ingredient-list label{display:flex;align-items:flex-start;gap:11px;margin:0;font:17px/1.5 Arial,sans-serif;color:var(--ink)}
+.cc-cook-ingredient-list input{width:20px;height:20px;flex:0 0 20px;margin:2px 0 0;accent-color:var(--accent)}
+.cc-cook-ingredient-list input:checked+span{text-decoration:line-through;color:var(--muted)}
+.cc-cook-back{margin-top:22px}
+@media(max-width:600px){#detailDialog.cc-cooking-mode{max-width:100vw;width:100vw;max-height:96dvh;border-radius:16px}#detailDialog.cc-cooking-mode .dialog-card{padding:24px 20px}.cc-cook-full-method{font-size:21px;line-height:1.55}}
