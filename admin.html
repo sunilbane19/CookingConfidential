@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6f1e8">
 <title>Cooking Confidential · Admin</title>
 <script>(function(){const p=location.pathname.split('/').filter(Boolean);const b=location.hostname.endsWith('github.io')&&p[0]?'/'+p[0]+'/':'/';document.write('<base href="'+b+'">')})();</script>
-<link rel="stylesheet" href="styles.css?v=1.4.52">
+<link rel="stylesheet" href="styles.css?v=1.4.85">
 <style>
 body{min-height:100vh}
 .admin-main{max-width:1000px;margin:0 auto;padding:28px 28px 60px}
@@ -26,6 +26,30 @@ body{min-height:100vh}
 .member-actions{display:flex;gap:7px;flex-wrap:wrap}
 .admin-note{margin:8px 0 0;color:#666;font-size:13px}
 @media(max-width:720px){.admin-main{padding:18px 12px 50px}.admin-head{flex-direction:column;gap:10px;margin-bottom:12px}.admin-card{padding:14px;margin-bottom:10px}.admin-card h2{margin-bottom:8px}.admin-form{grid-template-columns:1fr;gap:8px}.admin-form label{gap:4px;margin:8px 0}.admin-form input{padding:9px 10px}.admin-table{font-size:12px}.admin-table th,.admin-table td{padding:7px 6px}.admin-table th:nth-child(2),.admin-table td:nth-child(2){display:none}.admin-note{margin-top:6px;font-size:12px}.member-actions{gap:5px}.member-actions button{padding:8px 10px}}
+
+.cc-backup-progress{margin-top:12px;font-size:13px;line-height:1.5;white-space:pre-wrap;color:#62594e}.cc-restore-ack{display:flex;align-items:flex-start;gap:9px;margin:14px 0;font-size:13px;line-height:1.45;font-weight:500}.cc-restore-ack input{margin-top:3px;flex:0 0 auto}.cc-backup-progress.error{color:#a22}.cc-backup-progress.success{color:#286c37}
+
+
+
+#ccBackupRestoreCard{font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:var(--ink)}
+#ccBackupRestoreCard p,#ccBackupRestoreCard .admin-note{font-family:Arial,sans-serif;font-size:13px;line-height:1.5}
+#ccBackupRestoreCard h2,#ccBackupRestoreCard h3{font-family:Georgia,"Times New Roman",serif}
+#ccBackupRestoreCard label{font:600 13px Arial,sans-serif;color:var(--ink);display:block;margin:12px 0}
+#ccBackupRestoreCard input[type=file]{display:block;width:100%;max-width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;font:13px Arial,sans-serif;box-sizing:border-box}
+#ccBackupRestoreCard .cc-restore-ack{display:flex;align-items:flex-start;gap:10px;margin:14px 0;font:13px/1.45 Arial,sans-serif;color:var(--ink)}
+#ccBackupRestoreCard .cc-restore-ack input{display:inline-block;flex:0 0 16px;width:16px;height:16px;margin:2px 0 0;padding:0;border:0;box-shadow:none}
+#ccBackupRestoreCard .admin-actions{margin-top:14px}
+#ccBackupRestoreCard button{font-family:Arial,sans-serif}
+#ccBackupRestoreCard .cc-backup-feature{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+
+.admin-section-nav{display:flex;gap:10px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,.1)}
+.admin-nav-button{min-width:150px}
+.admin-nav-button.active{background:var(--accent,#a6432f);color:#fff;border-color:var(--accent,#a6432f)}
+.admin-section-panel[hidden]{display:none!important}
+#adminUsersPanel #memberList{margin-top:16px}
+#adminUsersPanel .admin-card{margin-bottom:12px}
+#ccBackupProgress:empty{display:none}
+
 </style>
 </head>
 <body>
@@ -37,8 +61,13 @@ body{min-height:100vh}
 <div id="adminState" class="admin-card">Checking administrator access…</div>
 <div id="adminContent" hidden>
 <div class="admin-head">
-<div><p class="eyebrow">COOKING CONFIDENTIAL</p><h1>Admin</h1><p class="small-note">Manage the people who can access the shared recipe library.</p></div>
+<div><p class="eyebrow">COOKING CONFIDENTIAL</p><h1>Admin</h1><p class="small-note">Manage users and protect your recipe collection.</p></div>
 </div>
+<nav class="admin-section-nav" aria-label="Admin sections">
+<button type="button" class="secondary admin-nav-button active" data-admin-section="users" aria-selected="true">Users</button>
+<button type="button" class="secondary admin-nav-button" data-admin-section="backup" aria-selected="false">Backup / Restore</button>
+</nav>
+<section class="admin-section-panel" id="adminUsersPanel">
 <section class="admin-card">
 <h2>Add user</h2>
 <form id="addUserForm" class="admin-form">
@@ -48,12 +77,56 @@ body{min-height:100vh}
 </form>
 <p class="admin-note">New users are added as members. They become active in the app when they sign in with their email.</p>
 </section>
+
 <section class="admin-card">
 <h2>Users</h2>
 <div id="memberList"></div>
 </section>
+</section>
+<section class="admin-section-panel" id="adminBackupPanel" hidden>
+<section class="admin-card" id="ccBackupRestoreCard">
+<h2>Backup &amp; Restore</h2>
+<p class="admin-note">Download a complete Cooking Confidential backup ZIP containing your recipes, menus, menu items, recipe sources, import queue, and files in the private Cooking Confidential storage bucket.</p>
+<p class="admin-note"><strong>Keep backups private.</strong> They contain your recipe collection and uploaded source documents. Member access and sign-in accounts are not included. External image URLs are saved as links; external image files are not copied.</p>
+<div class="admin-actions" style="margin-top:14px">
+<button class="primary" id="ccDownloadBackup" type="button">Download backup</button>
+</div>
+<div class="cc-backup-progress" id="ccBackupProgress" role="status" aria-live="polite" style="display:block;min-height:22px;padding:8px 10px;margin-top:8px;border-radius:8px;background:rgba(255,255,255,.75)">Backup module is loading. If this message remains, the backup script did not initialize.</div>
+<hr style="margin:20px 0;border:0;border-top:1px solid rgba(0,0,0,.1)">
+<h3 style="margin:0 0 8px">Restore a backup</h3>
+<label style="display:grid;gap:6px;font-weight:600">Backup ZIP file<input id="ccBackupFile" type="file" accept=".zip,application/zip"></label>
+<div class="admin-note" id="ccBackupFileInfo">Choose a Cooking Confidential backup ZIP to inspect it.</div>
+<label class="cc-restore-ack"><input type="checkbox" id="ccRestoreAck"> I understand that full restore replaces the current recipe, menu and import data with the backup contents.</label><div class="cc-backup-feature">
+<h3>Download individual recipes</h3>
+<p class="admin-note">The ZIP includes a Word document of the complete collection and a separate importable file for each recipe. You can import an individual recipe below.</p>
+</div>
+<div class="cc-backup-feature">
+<h3>Import one recipe</h3>
+<label>Recipe JSON file<input id="ccSingleRecipeFile" type="file" accept=".json,application/json"></label>
+<button class="secondary" id="ccImportSingleRecipe" type="button" disabled>Import recipe</button>
+<div class="admin-note" id="ccSingleRecipeInfo">Choose an individual recipe JSON file from a Cooking Confidential backup.</div>
+</div>
+<p class="admin-note" style="margin:8px 0">This button first downloads a safety backup of your current CC data. Once it has completed, the button changes to <strong>Apply full restore</strong>. The restore itself will not run until you click that second button and confirm.</p><button class="secondary" id="ccRestoreBackup" type="button" disabled>Create safety backup &amp; prepare restore</button>
+</section>
+
+</section>
 </div>
 </main>
-<script type="module" src="ui-messages.js?v=1.0.1"></script><script type="module" src="admin.js?v=1.0.2"></script>
+<script type="module" src="ui-messages.js?v=1.0.1"></script><script type="module" src="admin.js?v=1.0.6"></script>
+<script>document.addEventListener("click",function(e){if(e.target&&e.target.id==="ccDownloadBackup"){var s=document.getElementById("ccBackupProgress");if(s){s.textContent="Download button click received. Waiting for backup module…";s.style.display="block";setTimeout(function(){if(s.textContent==="Download button click received. Waiting for backup module…"){s.textContent="The backup script did not respond. Refresh the page and try the backup again. If the problem continues, note the message shown here.";s.className="cc-backup-progress error";}},1800);}}},true);</script><script type="module">
+(async()=>{
+  const status=document.getElementById('ccBackupProgress');
+  try{
+    status.textContent='Loading backup module…';
+    await import('./cc-backup.js?v=1.1.0');
+    status.textContent='Backup module initialized. Click Download backup to create a ZIP.';
+  }catch(error){
+    status.textContent='Backup module failed to load: '+(error?.message||String(error));
+    status.className='cc-backup-progress error';
+    status.style.display='block';
+    console.error('Cooking Confidential backup module load failed',error);
+  }
+})();
+</script>
 </body>
 </html>
