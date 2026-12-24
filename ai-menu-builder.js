@@ -180,7 +180,9 @@ async function buildMenu(prompt){
  const excludes=(intent.exclude_dietary||[]).map(x=>String(x).toLowerCase());
  const constraints=(intent.constraints||[]).join(' ').toLowerCase();
  const promptLower=String(prompt||'').toLowerCase();
- const wantsBothMainTypes=(/vegetarian|\\bveg\\b/.test(constraints)&&/non.?vegetarian|non.?veg/.test(constraints))||(/\\b(?:one|1)\\s+(?:vegetarian|veg)\\b/.test(promptLower)&&/\\b(?:one|1)\\s+(?:non.?vegetarian|non.?veg)\\b/.test(promptLower))||(/\\bvegetarian\\b/.test(promptLower)&&/\\bnon.?vegetarian|non.?veg\\b/.test(promptLower));
+ const hasVegRequest=promptLower.includes('vegetarian')||promptLower.includes('veg');
+ const hasNonVegRequest=promptLower.includes('non-vegetarian')||promptLower.includes('non vegetarian')||promptLower.includes('non-veg')||promptLower.includes('non veg');
+ const wantsBothMainTypes=(constraints.includes('vegetarian')&&constraints.includes('non-vegetarian'))||(hasVegRequest&&hasNonVegRequest);
  const cuisineAliases={
   spanish:['spanish','spain','español'],greek:['greek','greece','hellenic'],
   indian:['indian','india'],italian:['italian','italy'],french:['french','france'],
@@ -198,7 +200,7 @@ async function buildMenu(prompt){
   const tags=tagsOf(r),cls=dietClass(r);
   const includeOk=includes.every(pref=>{
    if(pref.includes('vegan'))return /\bvegan\b/.test(tags);
-   if(pref.includes('vegetarian'))return cls==='veg';
+   if(pref.includes('vegetarian'))return wantsBothMainTypes?true:cls==='veg';
    if(pref.includes('pescatarian'))return /\bpescatarian\b/.test(tags);
    if(pref.includes('seafood'))return /(fish|shellfish|seafood|pescatarian)/.test(tags);
    return tags.includes(pref);
@@ -281,6 +283,20 @@ function refineMenu(prompt){
  const cuisineAliases={greek:['greek','greece','hellenic'],spanish:['spanish','spain','español'],indian:['indian','india'],italian:['italian','italy'],french:['french','france'],mexican:['mexican','mexico'],thai:['thai','thailand'],chinese:['chinese','china'],japanese:['japanese','japan'],korean:['korean','korea'],portuguese:['portuguese','portugal'],turkish:['turkish','turkey'],moroccan:['moroccan','morocco'],lebanese:['lebanese','lebanon'],goan:['goan','goa'],mediterranean:['mediterranean']};
  const cuisineOK=(r,c)=>!c||[r.cuisine,r.country,r.region].some(v=>(cuisineAliases[c]||[c]).some(t=>String(v||'').toLowerCase().includes(t)));
  const toDish=r=>({name:r.name,source:'library',recipe_id:Number(r.id),cuisine:clean(r.cuisine||r.country||r.region),dietary_tags:tagList(r),description:plainText(r.description)});
+ if(/\\badd\\s+(?:a|one|another)\\s+(?:non.?vegetarian|non.?veg)\\s+(?:item|option|dish|recipe)\\b/i.test(prompt)||/\\badd\\s+(?:a|one|another)\\s+(?:item|option|dish|recipe)\\s+that\\s+is\\s+non.?veg/i.test(prompt)){
+  const pool=recipes.filter(r=>dietClass(r)==='nonveg'&&!usedNow().has(Number(r.id)));
+  const requestedCourse=(prompt.match(/\\b(?:to|in)\\s+(starter|main|dessert|soup|salad|side)\\b/i)||[])[1];
+  const preferredKey=requestedCourse?normCourse(requestedCourse):'main';
+  let section=revised.sections.find(x=>normCourse(x.course)===preferredKey);
+  if(!section&&!requestedCourse)section=revised.sections.find(x=>normCourse(x.course)==='starter');
+  if(!section&&!requestedCourse){section={course:'Main',dishes:[]};revised.sections.push(section);}
+  if(!section)throw new Error('There is no '+courseLabel(preferredKey).toLowerCase()+' section in this menu. Please specify a course that is already present.');
+  const cuisine=detectCuisine(state.prompt)||'';
+  const pick=pool.sort((a,b)=>scoreRecipe(b,prompt,cuisine)-scoreRecipe(a,prompt,cuisine)||String(a.name).localeCompare(String(b.name)))[0];
+  if(!pick)throw new Error('No unused non-vegetarian recipe was found in your CC collection. The menu has not been changed.');
+  section.dishes.push(toDish(pick));
+  added.push('Added non-vegetarian option: '+pick.name+'.');
+ }
  if(/\\badd\\s+(?:a|one)\\s+vegan\\s+(?:item|option|dish|recipe)\\b/i.test(prompt)){
   const present=revised.sections.some(x=>(x.dishes||[]).some(d=>(d.dietary_tags||[]).some(t=>/vegan/i.test(t))));
   if(present)added.push('A vegan dish already exists in this menu.');
