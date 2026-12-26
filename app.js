@@ -410,7 +410,7 @@ async function showRecipe(id){
   window.ccCurrentRecipe=r;
   const dietaryTags=classificationTags(r).map(tag=>typeof tag==='string'?tag:String(tag?.label||tag?.name||'')).map(tag=>tag.trim()).filter(Boolean);
   const dietarySection=dietaryTags.length?'<div class="detail-section"><h4>Dietary / suitability</h4>'+renderDietaryBadges(dietaryTags)+'</div>':'';
-  detailDialog.querySelector('#detailContent').innerHTML=`<button class="close" onclick="detailDialog.close()">×</button><span class="tag">${esc(r.cuisine||'')} · ${esc(r.course||'Recipe')}</span><h2 class="detail-title">${esc(r.name)}</h2><div class="meta">${stars(r.rating)}</div><div class="created-by">Added by: <strong>${esc(r.creator_name||'')}</strong></div>${dietarySection}${r.description?'<div class="detail-section"><h4>Description</h4><div class="rich-display">'+safeRichHtml(r.description)+'</div></div>':''}<div class="detail-section"><h4>Ingredients</h4><div class="rich-display">${ingredientsHtml(r)||'—'}</div></div><div class="detail-section"><h4>Method</h4><div class="rich-display">${safeRichHtml(r.method||'')||'—'}</div></div>${r.personal_notes?'<div class="detail-section"><h4>My notes</h4><div class="rich-display">'+safeRichHtml(r.personal_notes)+'</div></div>':''}${r.source_url?'<div class="detail-section"><h4>Source</h4><p><a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source_title||r.source_url)+'</a></p></div>':''}<div class="detail-actions"><button class="primary" id="cookBtn" type="button">Cook</button><button class="secondary" id="favBtn">${r.is_favourite?'★ Remove favourite':'☆ Add to favourites'}</button></div>`;
+  detailDialog.querySelector('#detailContent').innerHTML=`<button class="close" onclick="detailDialog.close()">×</button><span class="tag">${esc(r.cuisine||'')} · ${esc(r.course||'Recipe')}</span><h2 class="detail-title">${esc(r.name)}</h2><div class="meta">${stars(r.rating)}</div><div class="created-by">Added by: <strong>${esc(r.creator_name||'')}</strong></div>${dietarySection}${r.description?'<div class="detail-section"><h4>Description</h4><div class="rich-display">'+safeRichHtml(r.description)+'</div></div>':''}<div class="detail-section"><h4>Ingredients</h4><div class="rich-display">${ingredientsHtml(r)||'—'}</div></div><div class="detail-section"><h4>Method</h4><div class="rich-display">${safeRichHtml(r.method||'')||'—'}</div></div>${r.personal_notes?'<div class="detail-section" id="ccRecipeNotesSection"><h4>My notes</h4><div class="rich-display">'+safeRichHtml(r.personal_notes)+'</div></div>':''}${r.source_url?'<div class="detail-section"><h4>Source</h4><p><a href="'+esc(r.source_url)+'" target="_blank" rel="noopener">'+esc(r.source_title||r.source_url)+'</a></p></div>':''}<div class="detail-actions"><button class="primary" id="cookBtn" type="button">Cook</button><button class="secondary" id="favBtn">${r.is_favourite?'★ Remove favourite':'☆ Add to favourites'}</button></div>`;
   detailDialog.querySelector('#detailContent').querySelectorAll('a[data-recipe-id]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();showRecipe(Number(link.dataset.recipeId))}));
   window.ccOpenRecipe=showRecipe;
   detailDialog.querySelector('#cookBtn').onclick=()=>startCookingMode(r);
@@ -428,6 +428,24 @@ async function showRecipe(id){
     render();
   };
 }
+window.addEventListener('cc:recipe-notes-updated',event=>{
+ const detail=event.detail||{},recipeId=Number(detail.recipeId),notes=String(detail.notes||'');
+ if(!recipeId)return;
+ const cached=recipeDetailCache.get(recipeId);
+ if(cached){cached.personal_notes=notes;recipeDetailCache.set(recipeId,cached);}
+ if(Number(window.ccCurrentRecipe?.id)===recipeId){window.ccCurrentRecipe.personal_notes=notes;}
+ const content=detailDialog.querySelector('#detailContent');
+ if(!content||!detailDialog.open||Number(window.ccCurrentRecipe?.id)!==recipeId)return;
+ let section=content.querySelector('#ccRecipeNotesSection');
+ if(!section){
+  section=document.createElement('div');section.className='detail-section';section.id='ccRecipeNotesSection';
+  const source=content.querySelector('.detail-section:has(a[href])');
+  const actions=content.querySelector('.detail-actions');
+  content.insertBefore(section,source||actions||null);
+ }
+ section.innerHTML='<h4>My notes</h4><div class="rich-display">'+safeRichHtml(notes)+'</div>';
+});
+
 function cookingMethodSteps(r){
   const raw=String(r?.method||'').trim();
   if(!raw)return [];
