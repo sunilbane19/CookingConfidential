@@ -29,6 +29,10 @@ const cleanHtml=(html='')=>{
     if(!allowed.has(n.tagName)){const f=document.createDocumentFragment();[...n.childNodes].forEach(x=>f.appendChild(walk(x)));return f}
     const el=document.createElement(n.tagName.toLowerCase());
     if(n.tagName==='A'&&n.getAttribute('href')){el.setAttribute('href',n.getAttribute('href'));el.setAttribute('target','_blank');el.setAttribute('rel','noopener noreferrer');if(n.dataset.recipeId)el.dataset.recipeId=n.dataset.recipeId}
+    /* Preserve only the presentation classes used by enriched recipe rows. cleanHtml otherwise strips these classes and collapses the metadata back into inline text. */
+    const safeClasses=new Set(['cc-menu-recipe-line','cc-menu-recipe-meta','cc-menu-recipe-description']);
+    const keptClasses=String(n.getAttribute('class')||'').split(/\\s+/).filter(x=>safeClasses.has(x));
+    if(keptClasses.length)el.setAttribute('class',keptClasses.join(' '));
     if(n.getAttribute('style')){const s=n.getAttribute('style').replace(/position|behavior|content|url\s*\(/gi,'');el.setAttribute('style',s)}
     if(n.tagName==='FONT'){if(n.getAttribute('face'))el.style.fontFamily=n.getAttribute('face');if(n.getAttribute('size')){const map={1:'12px',2:'14px',3:'16px',4:'18px',5:'22px',6:'26px',7:'30px'};el.style.fontSize=map[n.getAttribute('size')]||'16px'}}
     [...n.childNodes].forEach(x=>el.appendChild(walk(x)));return el
@@ -77,7 +81,27 @@ function styles(){
  .cc-menu-original-note{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#f8f5ee;font:13px/1.4 Arial;color:var(--muted);margin:10px 0}
  .cc-menu-linkrow{margin-top:8px;display:flex;flex-wrap:nowrap;gap:7px;align-items:center;overflow-x:auto;overflow-y:hidden;padding-bottom:4px;scrollbar-width:thin;position:relative}.cc-menu-linkrow select{flex:0 0 390px}#ccMenuCuisineFilter{flex:0 0 180px!important}#ccMenuRecipeLink{flex:0 0 300px!important}.cc-menu-linkrow input{flex:0 0 310px}
  .cc-menu-linkrow select,.cc-menu-linkrow input{min-height:38px;width:auto;min-width:0;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 10px;font:13px Arial;color:var(--ink)} .cc-menu-linkrow button{min-height:38px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#fff;padding:7px 13px;font:600 13px Arial;cursor:pointer;white-space:nowrap} .cc-menu-upload-list{display:grid;gap:10px;margin-top:14px}.cc-menu-upload-item{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px}.cc-menu-upload-item .meta{font:13px/1.4 Arial;color:var(--muted)}.cc-menu-upload-actions{display:flex;gap:7px;flex-wrap:wrap}.cc-menu-upload-actions button{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:7px 12px;font:600 13px Arial;cursor:pointer}.cc-menu-upload-actions .primary-action{background:var(--accent);border-color:var(--accent);color:#fff}
- .cc-menu-actions-grid{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:8px;margin:18px auto 0;max-width:720px}.cc-menu-actions-grid button{white-space:nowrap}
+ .cc-menu-actions-grid{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:9px;margin:18px auto 0;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0 6px;scrollbar-width:thin}.cc-menu-actions-grid button{white-space:nowrap;flex:1 1 0;min-width:112px;max-width:190px}
+ /* Visual treatment shared by manually-authored and AI-added menu lines. */
+ .cc-menu-document .cc-menu-block:has(> h3),.cc-menu-document .cc-menu-block:has(> h2){background:#f8f4ed;border:1px solid #e7ded2;border-radius:9px;text-align:center;padding:11px 118px 10px 10px;margin:13px 0 5px;min-height:0}
+ .cc-menu-document .cc-menu-block:has(> h3) h3,.cc-menu-document .cc-menu-block:has(> h2) h2{font:700 12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin:0}
+ .cc-menu-document .cc-menu-block:has(a[data-recipe-id]){background:#fff;border:1px solid #eee7df;border-radius:9px;padding-top:12px;padding-bottom:12px}
+ .cc-menu-document .cc-menu-block a[data-recipe-id]{color:var(--ink);font:600 16px Georgia,"Times New Roman",serif;text-decoration:none}
+ .cc-menu-document .cc-menu-block a[data-recipe-id]:hover{text-decoration:underline;color:var(--accent)}
+ .cc-menu-recipe-meta{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:10px;vertical-align:middle}
+ .cc-menu-recipe-meta span{display:inline-block;background:#f2eee7;color:#655b50;border-radius:20px;padding:3px 7px;font:10px Arial,sans-serif;letter-spacing:.35px;text-transform:uppercase}
+ .cc-menu-recipe-description{display:block;margin:6px 0 0;color:#6d655d;font:13px/1.45 Arial,sans-serif}
+ /* Keep recipe name, metadata and description on distinct readable lines. */
+ .cc-menu-document .cc-menu-block .cc-menu-recipe-line{display:block;margin:0;line-height:1.5}
+ .cc-menu-document .cc-menu-block .cc-menu-recipe-line>a[data-recipe-id]{display:inline-block;color:#8f3e30;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font-weight:700}
+ .cc-menu-document .cc-menu-block .cc-menu-recipe-line>a[data-recipe-id]:hover{color:#63291f}
+ .cc-menu-document .cc-menu-block .cc-menu-recipe-meta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0;vertical-align:baseline}
+ .cc-menu-document .cc-menu-block .cc-menu-recipe-description{display:block;margin:7px 0 0;color:#6d655d;font:13px/1.5 Arial,sans-serif;max-width:100%}
+ .cc-menu-view-body .cc-menu-recipe-line{display:block;margin:0 0 14px;line-height:1.5}
+ .cc-menu-view-body .cc-menu-recipe-line>a[data-recipe-id]{display:inline-block;color:#8f3e30;text-decoration:underline;text-underline-offset:3px;font-weight:700}
+ .cc-menu-view-body .cc-menu-recipe-meta{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+ .cc-menu-view-body .cc-menu-recipe-description{display:block;margin:7px 0 0;color:#6d655d;font:13px/1.5 Arial,sans-serif}
+ @media(max-width:760px){.cc-menu-actions-grid{justify-content:flex-start;gap:6px}.cc-menu-actions-grid button{flex:0 0 auto;min-width:94px;max-width:none;padding:9px 8px;font-size:11px}.cc-menu-document .cc-menu-block:has(> h3),.cc-menu-document .cc-menu-block:has(> h2){padding-right:96px}.cc-menu-document .cc-menu-block:has(a[data-recipe-id]){padding-right:96px}}
  #ccMenuConfirmDialog{border:0;border-radius:16px;padding:0;width:min(430px,92vw);background:transparent;box-shadow:0 18px 60px rgba(30,20,10,.22)}
  #ccMenuConfirmDialog::backdrop{background:rgba(35,28,22,.48)}
  .cc-confirm-card{background:var(--card);padding:28px;border:1px solid var(--line);border-radius:16px;text-align:center}
@@ -142,7 +166,13 @@ function styles(){
  .cc-menu-view-meta{font:13px/1.5 Georgia,serif;color:var(--muted)}
  .cc-menu-view-body{padding:28px 34px;flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;font:16px/1.6 Georgia,"Times New Roman",serif}
  .cc-menu-view-line{margin:0 0 12px;min-height:0;padding:0;border:0;line-height:1.55}
- .cc-menu-view-line h1,.cc-menu-view-line h2,.cc-menu-view-line h3,.cc-menu-view-line h4{font-family:Georgia,serif;line-height:1.2;margin:12px 0 7px}
+ .cc-menu-view-course{margin:18px 0 8px;padding:10px 12px;background:#f8f4ed;border:1px solid #e7ded2;border-radius:9px;text-align:center;color:#9b3f2f;font:700 12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase}
+ .cc-menu-view-recipe{padding:13px 15px;margin:0 0 9px;border:1px solid #eee7df;border-radius:9px;background:#fff}
+ .cc-menu-view-recipe a[data-recipe-id]{color:#29231e;font:600 17px Georgia,"Times New Roman",serif;text-decoration:none}
+ .cc-menu-view-recipe .cc-menu-recipe-meta{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 0}
+ .cc-menu-view-recipe .cc-menu-recipe-meta span{display:inline-block;background:#f2eee7;color:#655b50;border-radius:20px;padding:3px 8px;font:10px Arial,sans-serif;letter-spacing:.35px;text-transform:uppercase}
+ .cc-menu-view-recipe .cc-menu-recipe-description{display:block;margin:7px 0 0;color:#6d655d;font:13px/1.45 Arial,sans-serif}
+ .cc-menu-view-line h1,.cc-menu-view-line h2,.cc-menu-view-line h3,.cc-menu-view-line h4{font-family:Georgia,serif;line-height:1.2;margin:12px 0 7px;text-align:center}
  .cc-menu-view-line ul,.cc-menu-view-line ol{padding-left:24px;margin:5px 0 12px}
  .cc-menu-view-divider{border:0;border-top:1px solid var(--line);margin:18px 0}
  .cc-menu-view-actions{display:flex;flex:0 0 auto;justify-content:flex-end;flex-wrap:wrap;gap:9px;padding:14px 34px 22px;border-top:1px solid var(--line);background:var(--card)}
@@ -219,8 +249,14 @@ async function ccConfirm(message,title='Please confirm',confirmLabel='Continue')
 }
 async function recipesForLinks(){
  if(recipeCache.size)return [...recipeCache.values()];
- const q=await supabase.from('cc_recipes').select('id,name,cuisine,course,recipe_type').order('name');
- if(!q.error)(q.data||[]).forEach(r=>recipeCache.set(Number(r.id),r));
+ try{
+  const q=await supabase.from('cc_recipes').select('id,name,cuisine,course,recipe_type').order('name');
+  if(q.error){console.warn('Menu editor recipe lookup failed:',q.error);return []}
+  (q.data||[]).forEach(r=>recipeCache.set(Number(r.id),r));
+ }catch(error){
+  // Recipe-link suggestions must never prevent the editor from opening.
+  console.warn('Menu editor recipe lookup could not be parsed; opening without suggestions:',error);
+ }
  return [...recipeCache.values()]
 }
 let lastEditorBlock=null,lastRange=null;
@@ -321,10 +357,75 @@ function blockMarkup(b,i){
  if(b.type==='divider')return '<div class="cc-menu-block cc-divider" data-index="'+i+'" contenteditable="false"><div class="cc-block-controls" contenteditable="false"><button type="button" data-move="-1" title="Move up">↑</button><button type="button" data-move="1" title="Move down">↓</button><button type="button" data-delete="1" title="Delete">×</button></div></div>';
  const cleanedHtml=cleanHtml(String(b.html||'')).replace(/↑\s*↓\s*×/g,''); const empty=!cleanedHtml.trim()||/^<br\s*\/?\s*>$/i.test(cleanedHtml.trim()); const blockHtml=empty?'<br>':cleanedHtml; return '<div class="cc-menu-block'+(empty?' cc-menu-empty':'')+'" data-index="'+i+'" contenteditable="true">'+blockHtml+'<div class="cc-block-controls" contenteditable="false"><button type="button" data-move="-1" title="Move up">↑</button><button type="button" data-move="1" title="Move down">↓</button><button type="button" data-delete="1" title="Delete">×</button></div></div>'
 }
+
+async function enrichMenuRecipeBlocks(menu,blocks){
+ if(!menu?.id||!Array.isArray(blocks)||!blocks.length)return blocks;
+ try{
+  const linked=await supabase.from('cc_menu_items').select('sort_order,custom_label,section,recipe_id').eq('menu_id',menu.id).order('sort_order');
+  if(linked.error){console.warn('Menu recipe detail lookup failed:',linked.error);return blocks}
+  const items=linked.data||[];
+  const ids=new Set(items.map(x=>Number(x.recipe_id)).filter(Boolean));
+  for(const block of blocks){
+   if(block.type==='divider')continue;
+   const probe=document.createElement('div');probe.innerHTML=cleanHtml(String(block.html||''));
+   const id=Number(probe.querySelector('a[data-recipe-id]')?.dataset.recipeId||((probe.querySelector('a[href*="#recipe-"]')?.getAttribute('href')||'').match(/#recipe-(\d+)/)||[])[1])||0;
+   if(id)ids.add(id);
+  }
+  const recipeIds=[...ids];
+  if(!recipeIds.length)return blocks;
+  const fetched=await supabase.from('cc_recipes').select('id,name,description,cuisine,country,region,diet,dietary_tags').in('id',recipeIds);
+  if(fetched.error){console.warn('Recipe detail lookup failed:',fetched.error);return blocks}
+  const recipes=new Map((fetched.data||[]).map(r=>[Number(r.id),r]));
+  const tagsOf=r=>{
+   const values=[r?.diet,r?.dietary_tags].flatMap(v=>Array.isArray(v)?v:(v?[v]:[]));
+   return [...new Set(values.map(v=>String(v||'').trim()).filter(Boolean))];
+  };
+  const plain=value=>{
+   const node=document.createElement('div');node.innerHTML=String(value||'').replace(/<\/?[a-z][^>]*>/gi,' ');
+   return (node.textContent||'').replace(/\s+/g,' ').trim();
+  };
+  const courseLabels=new Set(['starter','starters','appetizer','appetizers','appetiser','appetisers','main','mains','main course','main courses','entree','entrée','dessert','desserts','soup','soups','salad','salads','side','sides','bread','snack','snacks','breakfast','brunch']);
+  return blocks.map(block=>{
+   if(block.type==='divider')return block;
+   const probe=document.createElement('div');probe.innerHTML=cleanHtml(String(block.html||''));
+   const visible=(probe.textContent||'').replace(/\s+/g,' ').trim();
+   if(!visible||courseLabels.has(visible.toLowerCase()))return block;
+   let id=Number(probe.querySelector('a[data-recipe-id]')?.dataset.recipeId||((probe.querySelector('a[href*="#recipe-"]')?.getAttribute('href')||'').match(/#recipe-(\d+)/)||[])[1])||0;
+   let item=items.find(x=>Number(x.recipe_id)===id);
+   if(!item){
+    const lower=visible.toLowerCase();
+    item=items.find(x=>{
+     const recipe=recipes.get(Number(x.recipe_id));
+     const name=String(x.custom_label||recipe?.name||'').trim().toLowerCase();
+     return name&&(lower===name||lower.startsWith(name+' ')||lower.startsWith(name+' -')||lower.startsWith(name+' —'));
+    });
+    if(item)id=Number(item.recipe_id);
+   }
+   const recipe=recipes.get(id);
+   if(!recipe)return block;
+   const label=String(item?.custom_label||recipe.name||visible);
+   const cuisine=String(recipe.cuisine||recipe.country||recipe.region||'').trim();
+   const tags=tagsOf(recipe);
+   const meta=[...(cuisine?[cuisine]:[]),...tags].map(v=>'<span>'+esc(v)+'</span>').join('');
+   const description=plain(recipe.description);
+   return {type:'line',html:'<p class="cc-menu-recipe-line"><a href="#recipe-'+id+'" data-recipe-id="'+id+'">'+esc(label)+'</a>'+(meta?'<span class="cc-menu-recipe-meta">'+meta+'</span>':'')+(description?'<span class="cc-menu-recipe-description">'+esc(description)+'</span>':'')+'</p>'};
+  });
+ }catch(error){console.warn('Could not enrich menu recipe lines:',error);return blocks}
+}
+
 async function openEditor(menu,{blocks=null,sourceLabel='',newMenu=false}={}){
- styles();const d=ensureDialog();let source=blocks?{version:1,blocks}:docFromMenu(menu);if(!blocks&&menu.id&&!(source.blocks||[]).length){const legacy=await supabase.from('cc_menu_items').select('sort_order,custom_label,section,recipe_id,cc_recipes(id,name)').eq('menu_id',menu.id).order('sort_order');if(!legacy.error&&legacy.data?.length){source={version:1,blocks:legacy.data.map(x=>({type:'line',html:'<a href=\"#recipe-'+x.recipe_id+'\" data-recipe-id=\"'+x.recipe_id+'\">'+esc(x.custom_label||x.cc_recipes?.name||'Recipe')+'</a>'}))}}}const initial=normalizeBlocks(source.blocks||[]);if(!initial.length)initial.push({type:'line',html:'<br>'});
+ styles();const d=ensureDialog();let source=blocks?{version:1,blocks}:docFromMenu(menu);
+ if(!blocks&&menu.id&&!(source.blocks||[]).length){
+  try{
+   const legacy=await supabase.from('cc_menu_items').select('sort_order,custom_label,section,recipe_id,cc_recipes(id,name)').eq('menu_id',menu.id).order('sort_order');
+   if(!legacy.error&&legacy.data?.length)source={version:1,blocks:legacy.data.map(x=>({type:'line',html:'<a href="#recipe-'+x.recipe_id+'" data-recipe-id="'+x.recipe_id+'">'+esc(x.custom_label||x.cc_recipes?.name||'Recipe')+'</a>'}))};
+   else if(legacy.error)console.warn('Menu editor legacy item lookup failed:',legacy.error);
+  }catch(error){console.warn('Menu editor legacy item lookup could not be parsed; continuing with saved document:',error)}
+ }
+ let initial=normalizeBlocks(source.blocks||[]);if(!initial.length)initial.push({type:'line',html:'<br>'});
  const recipes=await recipesForLinks();
- d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" type="button" id="ccMenuEditorClose">×</button><div class="cc-menu-dialog-title"><p class="eyebrow">'+(newMenu?'NEW MENU':'MENU EDITOR')+'</p><h2>'+(newMenu?'Create a menu':esc(menu.name||'Edit menu'))+'</h2></div><div class="cc-menu-meta"><label style="font-weight:700">Menu name<input id="ccMenuName" value="'+esc(menu.name||'')+'" required></label><label style="font-weight:700">Date<input id="ccMenuDate" type="date" autocomplete="off" value="'+esc(parseMenuDate(formatMenuDate(menu.menu_date||''))||'')+'"></label><label style="font-weight:700">Guests<input id="ccMenuGuests" type="number" min="1" value="'+esc(menu.guest_count??'')+'"></label></div><label class="cc-menu-occasion-label" style="font-weight:700">Occasion<input id="ccMenuOccasion" value="'+esc(menu.occasion||'')+'"></label><div class="cc-menu-toolbar"><div class="cc-menu-toolrow"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><select id="ccMenuFont" title="Font"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option></select><select id="ccMenuSize" title="Font size"><option value="12px">Small</option><option value="14px">14</option><option value="16px" selected>Normal</option><option value="18px">Large</option><option value="22px">Extra large</option><option value="30px">Title</option></select><button type="button" data-block-style="normal">Normal</button><button type="button" data-block-style="heading">Heading</button><button type="button" data-block-style="subheading">Subheading</button><button type="button" class="cc-menu-align" data-align="left" title="Align left">L</button><button type="button" class="cc-menu-align" data-align="center" title="Align center">C</button><button type="button" class="cc-menu-align" data-align="right" title="Align right">R</button><button type="button" id="ccMenuBullet">• List</button><button type="button" id="ccMenuNumber">1. List</button><button type="button" id="ccMenuDivider">Divider</button><button type="button" id="ccMenuAddLine">＋ Line</button></div><div class="cc-menu-linkrow-wrap"><div class="cc-menu-linkrow"><select id="ccMenuCuisineFilter" title="Filter recipes by cuisine"><option value="">All cuisines</option>'+[...new Set(recipes.map(r=>String(r.cuisine||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+(recipes.some(r=>!String(r.cuisine||'').trim())?'<option value="__uncategorised">No cuisine recorded</option>':'')+'</select><select id="ccMenuRecipeLink"><option value="">Link selected text to a recipe…</option>'+recipes.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('')+'</select><button type="button" id="ccMenuApplyRecipeLink">Link recipe</button><input id="ccMenuUrl" type="url" placeholder="https:// external link"><button type="button" id="ccMenuApplyUrl">Link URL</button><button type="button" class="secondary cc-menu-clear-selection" id="ccMenuClearSelection">Clear selection</button></div></div></div><p class="cc-menu-editor-hint">Click inside a bordered line to type. Use <strong>＋ Line</strong> to add another line after the current line. Select text, then use the formatting or link controls above; your selection is retained while you use the toolbar.</p><div id="ccMenuDocument" class="cc-menu-document" contenteditable="true" spellcheck="true">'+initial.map(blockMarkup).join('')+'</div><div class="cc-menu-actions-grid"><button class="secondary" type="button" id="ccMenuShowOriginal">Original</button><button class="secondary" type="button" id="ccMenuSaveAs">Save As</button><button class="secondary danger" type="button" id="ccMenuDelete" '+(newMenu?'disabled':'')+'>Delete</button><button class="primary" type="button" id="ccMenuSave">Save</button></div>';
+ initial=await enrichMenuRecipeBlocks(menu,initial);
+ d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" type="button" id="ccMenuEditorClose">×</button><div class="cc-menu-dialog-title"><p class="eyebrow">'+(newMenu?'NEW MENU':'MENU EDITOR')+'</p><h2>'+(newMenu?'Create a menu':esc(menu.name||'Edit menu'))+'</h2></div><div class="cc-menu-meta"><label style="font-weight:700">Menu name<input id="ccMenuName" value="'+esc(menu.name||'')+'" required></label><label style="font-weight:700">Date<input id="ccMenuDate" type="date" autocomplete="off" value="'+esc(parseMenuDate(formatMenuDate(menu.menu_date||''))||'')+'"></label><label style="font-weight:700">Guests<input id="ccMenuGuests" type="number" min="1" value="'+esc(menu.guest_count??'')+'"></label></div><label class="cc-menu-occasion-label" style="font-weight:700">Occasion<input id="ccMenuOccasion" value="'+esc(menu.occasion||'')+'"></label><div class="cc-menu-toolbar"><div class="cc-menu-toolrow"><button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button><button type="button" data-cmd="underline"><u>U</u></button><select id="ccMenuFont" title="Font"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Verdana">Verdana</option></select><select id="ccMenuSize" title="Font size"><option value="12px">Small</option><option value="14px">14</option><option value="16px" selected>Normal</option><option value="18px">Large</option><option value="22px">Extra large</option><option value="30px">Title</option></select><button type="button" data-block-style="normal">Normal</button><button type="button" data-block-style="heading">Heading</button><button type="button" data-block-style="subheading">Subheading</button><button type="button" class="cc-menu-align" data-align="left" title="Align left">L</button><button type="button" class="cc-menu-align" data-align="center" title="Align center">C</button><button type="button" class="cc-menu-align" data-align="right" title="Align right">R</button><button type="button" id="ccMenuBullet">• List</button><button type="button" id="ccMenuNumber">1. List</button><button type="button" id="ccMenuDivider">Divider</button><button type="button" id="ccMenuAddLine">＋ Line</button></div><div class="cc-menu-linkrow-wrap"><div class="cc-menu-linkrow"><select id="ccMenuCuisineFilter" title="Filter recipes by cuisine"><option value="">All cuisines</option>'+[...new Set(recipes.map(r=>String(r.cuisine||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+(recipes.some(r=>!String(r.cuisine||'').trim())?'<option value="__uncategorised">No cuisine recorded</option>':'')+'</select><select id="ccMenuRecipeLink"><option value="">Link selected text to a recipe…</option>'+recipes.map(r=>'<option value="'+r.id+'">'+esc(r.name)+'</option>').join('')+'</select><button type="button" id="ccMenuApplyRecipeLink">Link recipe</button><input id="ccMenuUrl" type="url" placeholder="https:// external link"><button type="button" id="ccMenuApplyUrl">Link URL</button><button type="button" class="secondary cc-menu-clear-selection" id="ccMenuClearSelection">Clear selection</button></div></div></div><p class="cc-menu-editor-hint">Click inside a bordered line to type. Use <strong>＋ Line</strong> to add another line after the current line. Select text, then use the formatting or link controls above; your selection is retained while you use the toolbar.</p><div id="ccMenuDocument" class="cc-menu-document" contenteditable="true" spellcheck="true">'+initial.map(blockMarkup).join('')+'</div><div class="cc-menu-actions-grid"><button class="secondary" type="button" id="ccMenuBuildWithAI" >＋ Build Menu</button><button class="secondary" type="button" id="ccMenuShowOriginal">Original</button><button class="secondary" type="button" id="ccMenuSaveAs">Save As</button><button class="secondary danger" type="button" id="ccMenuDelete" '+(newMenu?'disabled':'')+'>Delete</button><button class="primary" type="button" id="ccMenuSave">Save</button></div>';
  d.showModal();
  const content=d.querySelector('#ccMenuEditorContent');
  requestAnimationFrame(()=>{d.scrollTop=0;content.scrollTop=0;});
@@ -363,6 +464,22 @@ content.querySelector('#ccMenuDocument').addEventListener('click',e=>{
  lastRange=range.cloneRange();
 });
 content.querySelector('#ccMenuEditorClose').onclick=()=>d.close();
+ const buildWithAI=content.querySelector('#ccMenuBuildWithAI');
+ if(newMenu&&buildWithAI)buildWithAI.disabled=true;
+ if(buildWithAI){
+  buildWithAI.onclick=async()=>{
+   try{
+    const currentDocument=await collectDocument();
+    const existingItems=menu.id?await supabase.from('cc_menu_items').select('recipe_id,sort_order').eq('menu_id',menu.id).order('sort_order'):{data:[],error:null};
+    if(existingItems.error)throw new Error('Could not read the existing menu recipes: '+existingItems.error.message);
+    const recipeIds=[...(existingItems.data||[]).map(x=>Number(x.recipe_id)),...((currentDocument.blocks||[]).flatMap(b=>[...String(b.html||'').matchAll(/(?:data-recipe-id=[\"']|#recipe-)(\d+)/g)].map(m=>Number(m[1]))))].filter(Boolean);
+    const menuContext={id:menu.id||null,name:content.querySelector('#ccMenuName').value||menu.name||'Menu',menu_date:content.querySelector('#ccMenuDate').value||null,guest_count:Number(content.querySelector('#ccMenuGuests').value)||null,occasion:content.querySelector('#ccMenuOccasion').value||null,notes:menu.notes||null,recipeIds,document:currentDocument};
+    if(!menuContext.id)return window.ccShowError('Save this menu first, then use Build Menu to append courses.','Save menu first');
+    if(typeof window.ccOpenAiMenuBuilder!=='function')throw new Error('The AI Menu Builder has not loaded. Please refresh the page and try again.');
+    await window.ccOpenAiMenuBuilder(menuContext);
+  }catch(error){window.ccShowError?.(error.message||'Could not open Build Menu.','Build Menu unavailable')}
+ };
+ }
  const reviewOriginal=content.querySelector('#ccMenuReviewOriginal');if(reviewOriginal)reviewOriginal.onclick=e=>{e.preventDefault();showOriginal(menu)};
  content.querySelectorAll('[data-cmd]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{const ed=getSelectionEditor();if(!ed)return;ed.focus();exec(b.dataset.cmd)}});
  content.querySelector('#ccMenuFont').onmousedown=e=>e.preventDefault();content.querySelector('#ccMenuFont').onchange=e=>{const ed=getSelectionEditor();if(ed){ed.focus();exec('fontName',e.target.value)}};
@@ -423,7 +540,25 @@ content.querySelectorAll('[data-align]').forEach(b=>{b.onmousedown=e=>e.preventD
  content.querySelector('#ccMenuDelete').onclick=async()=>{if(!menu.id||!(await ccConfirm('Delete this menu permanently?','Delete menu','Delete')))return;const q=await supabase.from('cc_menus').delete().eq('id',menu.id);if(q.error)return window.ccShowError(q.error.message,'Could not delete menu');d.close();await window.ccReloadMenus?.()};
  content.querySelector('#ccMenuShowOriginal').onclick=()=>showOriginal(menu);
 }
-async function openRecipe(id){const q=await supabase.from('cc_recipes').select('id,name,description,ingredients,method').eq('id',id).single();if(q.error)return window.ccShowError(q.error.message,'Could not open recipe');const d=ensureDialog();d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" id="ccRecipeBack">×</button><p class="eyebrow">RECIPE LINK</p><h2>'+esc(q.data.name)+'</h2><div class="cc-menu-original-note">This menu item is linked to the Cooking Confidential recipe.</div><div class="detail-section"><h4>Ingredients</h4><div>'+esc(Array.isArray(q.data.ingredients)?q.data.ingredients.map(x=>typeof x==='string'?x:[x?.quantity,x?.unit,x?.name].filter(Boolean).join(' ')).join('\\n'):String(q.data.ingredients||''))+'</div></div><div class="detail-section"><h4>Method</h4><div>'+cleanHtml(q.data.method||'')+'</div></div>';d.showModal();d.querySelector('#ccRecipeBack').onclick=()=>d.close()}
+async function openRecipe(id){
+ const q=await supabase.from('cc_recipes').select('id,name,description,ingredients,method,cuisine,country,region,diet,dietary_tags').eq('id',id).single();
+ if(q.error)return window.ccShowError(q.error.message,'Could not open recipe');
+ let d=document.querySelector('#ccRecipeDetailDialog');
+ if(!d){d=document.createElement('dialog');d.id='ccRecipeDetailDialog';d.innerHTML='<div class="cc-recipe-detail-card"></div>';document.body.appendChild(d)}
+ const r=q.data||{};
+ const ingredients=r.ingredients;
+ const ingredientHtml=ingredients&&typeof ingredients==='object'&&!Array.isArray(ingredients)&&typeof ingredients.html==='string'
+   ?cleanHtml(ingredients.html)
+   :Array.isArray(ingredients)?ingredients.map(x=>'<div>'+esc(typeof x==='string'?x:[x?.quantity,x?.unit,x?.name].filter(Boolean).join(' '))+'</div>').join('')
+   :esc(ingredients||'');
+ const description=cleanHtml(r.description||'');
+ const method=cleanHtml(r.method||'');
+ const tags=[...(r.cuisine||r.country||r.region?[r.cuisine||r.country||r.region]:[]),...(Array.isArray(r.diet)?r.diet:(r.diet?[r.diet]:[])),...(Array.isArray(r.dietary_tags)?r.dietary_tags:(r.dietary_tags?[r.dietary_tags]:[]))].filter(Boolean);
+ d.querySelector('.cc-recipe-detail-card').innerHTML='<button type="button" class="cc-recipe-detail-close" aria-label="Close">×</button><p class="eyebrow">COOKING CONFIDENTIAL · RECIPE</p><h2>'+esc(r.name||'Recipe')+'</h2>'+(tags.length?'<div class="cc-recipe-detail-tags">'+tags.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+(description?'<section><h4>Description</h4><div class="cc-recipe-rich">'+description+'</div></section>':'')+'<section><h4>Ingredients</h4><div class="cc-recipe-rich">'+(ingredientHtml||'—')+'</div></section><section><h4>Method</h4><div class="cc-recipe-rich">'+(method||'—')+'</div></section>';
+ if(!document.querySelector('#ccRecipeDetailStyles')){const s=document.createElement('style');s.id='ccRecipeDetailStyles';s.textContent='#ccRecipeDetailDialog{width:min(900px,96vw);max-width:96vw;max-height:88vh;border:1px solid var(--line);border-radius:18px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 20px 70px #0004}#ccRecipeDetailDialog::backdrop{background:rgba(35,28,22,.48)}#ccRecipeDetailDialog .cc-recipe-detail-card{position:relative;max-height:88vh;overflow:auto;padding:30px 36px;font-family:Georgia,"Times New Roman",serif;line-height:1.55}#ccRecipeDetailDialog .cc-recipe-detail-close{position:sticky;float:right;top:0;border:1px solid var(--line);border-radius:8px;background:var(--paper);width:36px;height:36px;font-size:23px;cursor:pointer}#ccRecipeDetailDialog h2{font:700 26px Georgia,serif;margin:8px 0 18px}#ccRecipeDetailDialog section{margin:22px 0}#ccRecipeDetailDialog section h4{font:700 11px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin:0 0 9px}#ccRecipeDetailDialog .cc-recipe-rich{font:15px/1.6 Georgia,"Times New Roman",serif;white-space:normal}#ccRecipeDetailDialog .cc-recipe-rich p{margin:0 0 9px}#ccRecipeDetailDialog .cc-recipe-rich ul,#ccRecipeDetailDialog .cc-recipe-rich ol{padding-left:24px;margin:6px 0}#ccRecipeDetailDialog .cc-recipe-detail-tags{display:flex;flex-wrap:wrap;gap:6px}#ccRecipeDetailDialog .cc-recipe-detail-tags span{border-radius:20px;background:#f2eee7;padding:3px 8px;font:10px Arial,sans-serif;text-transform:uppercase;color:#655b50}@media(max-width:600px){#ccRecipeDetailDialog .cc-recipe-detail-card{padding:22px 18px}}';document.head.appendChild(s)}
+ d.querySelector('.cc-recipe-detail-close').onclick=()=>d.close();
+ if(!d.open)d.showModal();
+}
 async function showOriginal(menu){
  if(!menu.original_file_path)return window.ccShowError('No original upload is attached to this menu.','Original unavailable');
  const name=menu.original_file_name||'Original menu';let url;try{const q=await supabase.storage.from('cooking-confidential').createSignedUrl(menu.original_file_path,900);if(q.error||!q.data?.signedUrl)throw Error(q.error?.message||'Could not open original file');url=q.data.signedUrl}catch(e){return window.ccShowError(e.message,'Could not open original menu')}
@@ -445,7 +580,7 @@ async function showOriginal(menu){
      return;
    }catch(e){return window.ccShowError(e.message||'Could not render the original DOCX.','Could not open original menu')}
  }
- if(/\\.(png|jpe?g|webp|gif)$/i.test(name)){d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" id="ccOriginalBack">×</button><div class="cc-menu-dialog-title"><p class="eyebrow">ORIGINAL MENU</p><h2>'+esc(name)+'</h2></div><div class="original-viewer"><img class="original-image" src="'+esc(url)+'" alt="Original menu"></div>';if(!d.open)d.showModal();d.querySelector('#ccOriginalBack').onclick=()=>openEditor(menu);return}
+ if(/\.(png|jpe?g|webp|gif)$/i.test(name)){d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" id="ccOriginalBack">×</button><div class="cc-menu-dialog-title"><p class="eyebrow">ORIGINAL MENU</p><h2>'+esc(name)+'</h2></div><div class="original-viewer"><img class="original-image" src="'+esc(url)+'" alt="Original menu"></div>';if(!d.open)d.showModal();d.querySelector('#ccOriginalBack').onclick=()=>openEditor(menu);return}
  if(lower.endsWith('.pdf')){d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" id="ccOriginalBack">×</button><p class="eyebrow">ORIGINAL MENU</p><h2>'+esc(name)+'</h2></div><iframe class="original-pdf" title="Original menu PDF" src="'+esc(url)+'"></iframe>';if(!d.open)d.showModal();d.querySelector('#ccOriginalBack').onclick=()=>openEditor(menu);return}
  d.querySelector('#ccMenuEditorContent').innerHTML='<button class="close" id="ccOriginalBack">×</button><p class="eyebrow">ORIGINAL MENU</p><h2>'+esc(name)+'</h2><p class="small-note">Original uploaded file — retained unchanged.</p><p><a class="primary" href="'+esc(url)+'" target="_blank" rel="noopener">Open original file</a></p>';d.showModal();d.querySelector('#ccOriginalBack').onclick=()=>openEditor(menu)
 }
@@ -508,19 +643,136 @@ async function generateMenuPdfFile(menu,content=null){
    return new File([pdf.output('blob')],safe+'.pdf',{type:'application/pdf'});
  }finally{node.remove()}
 }
+function recipeRichHtml(value){
+ if(value==null)return '';
+ if(typeof value==='object'&&!Array.isArray(value)){
+   if(typeof value.html==='string')return cleanHtml(value.html);
+   if(typeof value.text==='string')return '<p>'+esc(value.text)+'</p>';
+   return '<p>'+esc(JSON.stringify(value))+'</p>';
+ }
+ if(Array.isArray(value)){
+   return '<ul>'+value.map(item=>{
+     const line=typeof item==='string'?item:[item?.quantity,item?.unit,item?.name].filter(Boolean).join(' ');
+     return line?'<li>'+esc(line)+'</li>':'';
+   }).join('')+'</ul>';
+ }
+ const raw=String(value);
+ if(/<\/?[a-z][^>]*>/i.test(raw))return cleanHtml(raw);
+ return raw.split(/\r?\n/).map(line=>line.trim()?'<p>'+esc(line)+'</p>':'').join('');
+}
+function buildRecipePdfPage(recipe,index,total){
+ const page=document.createElement('div');
+ page.style.cssText='width:794px;min-height:1123px;box-sizing:border-box;padding:38px 48px 48px;background:#fff;color:#24231f;font-family:Georgia,"Times New Roman",serif;';
+ const brand=document.createElement('div');
+ brand.style.cssText='display:flex;align-items:center;gap:10px;border-bottom:1px solid #ddd6ca;padding-bottom:14px;font:13px Arial,sans-serif;color:#555;margin-bottom:30px;';
+ brand.innerHTML='<span style="width:30px;height:30px;border:1px solid #9b3f2f;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#9b3f2f;font-size:10px;font-weight:bold">CC</span><strong>Cooking Confidential</strong><span style="margin-left:auto;color:#9b3f2f;letter-spacing:2px;font-size:10px">RECIPE '+index+' / '+total+'</span>';
+ page.appendChild(brand);
+ const h=document.createElement('h1');h.textContent=recipe.name||'Untitled recipe';h.style.cssText='font:normal 34px/1.15 Georgia,serif;margin:0 0 10px;color:#24231f;';page.appendChild(h);
+ const meta=[recipe.cuisine,recipe.course,recipe.recipe_type].filter(Boolean).join(' · ');
+ if(meta){const m=document.createElement('div');m.textContent=meta;m.style.cssText='font:12px Arial,sans-serif;color:#777;margin-bottom:10px';page.appendChild(m)}
+ const tags=[recipe.diet,recipe.dietary_tags,recipe.free_from,recipe.lifestyle].flatMap(v=>Array.isArray(v)?v:(v?[v]:[])).map(v=>String(v||'').trim()).filter(Boolean);
+ if(tags.length){const t=document.createElement('div');t.textContent=[...new Set(tags)].join(' · ');t.style.cssText='font:10px Arial,sans-serif;color:#655b50;background:#f2eee7;border-radius:12px;padding:6px 10px;display:inline-block;margin:0 0 20px';page.appendChild(t)}
+ const addSection=(label,value)=>{
+   const html=recipeRichHtml(value);if(!html.trim())return;
+   const section=document.createElement('section');section.style.cssText='margin:18px 0 0;break-inside:auto;';
+   const title=document.createElement('h2');title.textContent=label;title.style.cssText='font:700 11px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#9b3f2f;border-bottom:1px solid #eee7df;padding-bottom:7px;margin:0 0 10px;';
+   const content=document.createElement('div');content.innerHTML=html;content.style.cssText='font:15px/1.55 Georgia,"Times New Roman",serif;color:#29231e;';
+   content.querySelectorAll('p').forEach(p=>{p.style.margin='0 0 8px'});
+   content.querySelectorAll('li').forEach(li=>{li.style.marginBottom='5px'});
+   content.querySelectorAll('ul,ol').forEach(list=>{list.style.paddingLeft='25px';list.style.margin='5px 0 12px'});
+   section.append(title,content);page.appendChild(section);
+ };
+ addSection('Description',recipe.description);
+ addSection('Ingredients',recipe.ingredients);
+ addSection('Method',recipe.method);
+ addSection('My notes',recipe.personal_notes||recipe.notes);
+ const foot=document.createElement('div');foot.textContent='Cooking Confidential · Good Food Well Remembered';foot.style.cssText='margin-top:38px;padding-top:10px;border-top:1px solid #ddd6ca;font:10px Arial,sans-serif;color:#888';page.appendChild(foot);
+ // html2canvas clones the live document into an iframe; attach each recipe page first.
+ page.style.position='fixed';page.style.left='-10000px';page.style.top='0';page.style.zIndex='-1';
+ document.body.appendChild(page);
+ return page;
+}
+async function generateMenuAndRecipesPdfFile(menu,content=null,onStage=()=>{}){
+ onStage('Reading the menu');
+ if(!menu?.id)throw new Error('The saved menu ID is missing.');
+ const docData=content?.querySelector?await collectDocument():docFromMenu(menu);
+ if(!Array.isArray(docData?.blocks))throw new Error('The saved menu content could not be read.');
+ onStage('Loading linked recipes');
+ const linked=await supabase.from('cc_menu_items').select('sort_order,custom_label,section,recipe_id').eq('menu_id',menu.id).order('sort_order');
+ if(linked.error)throw new Error('Could not load the recipes linked to this menu: '+linked.error.message);
+ const items=linked.data||[];
+ const ids=[...new Set(items.map(x=>Number(x.recipe_id)).filter(Number.isFinite))];
+ let recipes=[];
+ if(ids.length){
+   onStage('Loading recipe details');
+   const result=await supabase.from('cc_recipes').select('*').in('id',ids);
+   if(result.error)throw new Error('Could not load the linked recipe details: '+result.error.message);
+   const byId=new Map((result.data||[]).map(r=>[Number(r.id),r]));
+   recipes=items.map(item=>{const recipe=byId.get(Number(item.recipe_id));return recipe?{...recipe,name:item.custom_label||recipe.name}:null}).filter(Boolean);
+   if(recipes.length!==ids.length)throw new Error('Some linked recipes could not be found. Linked: '+ids.length+'; loaded: '+recipes.length+'.');
+ }
+ onStage('Preparing PDF tools');
+ const {jsPDF,html2canvas}=await menuPdfLibraries();
+ if(typeof jsPDF!=='function'||typeof html2canvas!=='function')throw new Error('The PDF libraries did not load correctly. Please check the browser connection and try again.');
+ const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ const margin=10,pageW=210,imageW=pageW-margin*2,imageH=277;
+ const addCanvas=canvas=>{
+   if(!canvas||!canvas.width||!canvas.height)throw new Error('A PDF page was rendered as an empty image.');
+   const slicePx=Math.max(1,Math.floor(canvas.width*(imageH/imageW)));
+   let y=0,first=true;
+   while(y<canvas.height){
+     const h=Math.min(slicePx,canvas.height-y);
+     const slice=document.createElement('canvas');slice.width=canvas.width;slice.height=h;
+     const ctx=slice.getContext('2d');if(!ctx)throw new Error('Could not create the PDF page canvas.');
+     ctx.fillStyle='#fff';ctx.fillRect(0,0,slice.width,slice.height);
+     ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+     if(!first)pdf.addPage();
+     const renderedH=imageW*(h/canvas.width);
+     pdf.addImage(slice.toDataURL('image/jpeg',0.92),'JPEG',margin,margin,imageW,renderedH,undefined,'FAST');
+     first=false;y+=h;
+   }
+ };
+ onStage('Rendering menu pages');
+ const menuNode=buildMenuPdfPage(menu,docData);
+ try{
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   addCanvas(await html2canvas(menuNode,{backgroundColor:'#fff',scale:2,useCORS:true,logging:false,windowWidth:794}));
+ }finally{menuNode.remove()}
+ for(let i=0;i<recipes.length;i++){
+   onStage('Rendering recipe '+(i+1)+' of '+recipes.length);
+   const node=buildRecipePdfPage(recipes[i],i+1,recipes.length);
+   try{
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+     pdf.addPage();
+     addCanvas(await html2canvas(node,{backgroundColor:'#fff',scale:2,useCORS:true,logging:false,windowWidth:794}));
+   }finally{node.remove()}
+ }
+ onStage('Finalising PDF');
+ const safe=String(menu?.name||'Menu').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'')||'Menu';
+ return new File([pdf.output('blob')],safe+'-menu-and-recipes.pdf',{type:'application/pdf'});
+}
+async function shareMenuWithRecipes(menu,content=null){
+ let stage='Starting PDF creation';
+ try{
+   const file=await generateMenuAndRecipesPdfFile(menu,content,value=>{stage=value});
+   // Do not invoke the operating-system share sheet. Let the user preview in-browser or download.
+   await showMenuShareReady(menu,file);
+ }catch(error){
+   const detail=error?.message||String(error||'Unknown error');
+   const name=error?.name&&error.name!=='Error'?' ('+error.name+')':'';
+   console.error('Cooking Confidential menu and recipes PDF failed during '+stage+':',error);
+   window.ccShowError('Failed during: '+stage+'. '+detail+name,'PDF creation failed');
+ }
+}
 async function showMenuShareReady(menu,file){
  const existing=document.querySelector('#ccMenuShareDialog');if(existing)existing.remove();
+ const url=URL.createObjectURL(file);
  const d=document.createElement('dialog');d.id='ccMenuShareDialog';
- d.innerHTML='<div class="cc-confirm-card"><button class="close" type="button" id="ccMenuShareClose">×</button><p class="eyebrow">COOKING CONFIDENTIAL</p><h2>PDF ready</h2><p>The menu has been formatted as a PDF.</p><div class="cc-confirm-actions"><button type="button" class="secondary" id="ccMenuShareCancel">Cancel</button><button type="button" class="primary" id="ccMenuShareNow">Share PDF</button></div></div>';
+ d.style.cssText='width:min(960px,calc(100vw - 28px));max-width:960px;height:min(88vh,900px);max-height:88vh;padding:0;border:0;border-radius:16px;background:#fff;box-shadow:0 18px 60px rgba(30,20,10,.25);';
+ d.innerHTML='<div style="height:100%;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden"><div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #ddd6ca;flex-wrap:wrap"><div style="flex:1;min-width:180px"><p class="eyebrow" style="margin:0 0 4px">COOKING CONFIDENTIAL</p><h2 style="font:normal 22px Georgia,serif;margin:0">Menu + Recipes</h2></div><a class="secondary" id="ccMenuPdfOpen" href="'+url+'" target="_blank" rel="noopener" style="text-decoration:none;padding:10px 14px;border-radius:8px">Open in browser tab ↗</a><a class="primary" id="ccMenuPdfDownload" href="'+url+'" download="'+String(file.name).replace(/["<>]/g,'')+'" style="text-decoration:none;padding:10px 14px;border-radius:8px">Download</a><button type="button" id="ccMenuShareClose" aria-label="Close PDF preview" style="display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-width:112px;height:42px;padding:0 14px;border:1px solid #b9afa3!important;border-radius:8px!important;background:#f3efe8!important;color:#29231f!important;font:600 14px Arial,sans-serif!important;line-height:1!important;opacity:1!important;visibility:visible!important;position:static!important;cursor:pointer;box-shadow:none!important;z-index:2">× <span>Close</span></button></div><iframe title="Menu and linked recipes PDF preview" src="'+url+'" style="display:block;flex:1;width:100%;min-height:300px;border:0;background:#f3f1ed"></iframe></div>';
  document.body.appendChild(d);
- const close=()=>{try{d.close()}catch{};d.remove()};
- d.querySelector('#ccMenuShareClose').onclick=close;d.querySelector('#ccMenuShareCancel').onclick=close;
- d.querySelector('#ccMenuShareNow').onclick=async()=>{
-   try{
-     if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({title:menu.name||'Cooking Confidential menu',files:[file]});close();return}
-     const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);close();
-   }catch(e){if(e.name!=='AbortError')window.ccShowError(e.message||'Could not share PDF.','Could not share PDF')}
- };
+ const close=()=>{try{d.close()}catch{};d.remove();setTimeout(()=>URL.revokeObjectURL(url),600000)};
+ d.querySelector('#ccMenuShareClose').onclick=close;
  d.addEventListener('cancel',close,{once:true});d.showModal();
 }
 async function shareMenu(menu,content=null){
@@ -592,18 +844,70 @@ async function showMenu(menu){
  const d=document.querySelector('#ccMenuViewDialog')||document.createElement('dialog');
  d.id='ccMenuViewDialog';d.className='cc-menu-view-dialog';
  const source=docFromMenu(menu);let blocks=Array.isArray(source.blocks)?source.blocks:[];
- if(!blocks.length&&menu.id){
-   const legacy=await supabase.from('cc_menu_items').select('sort_order,custom_label,section,recipe_id,cc_recipes(id,name)').eq('menu_id',menu.id).order('sort_order');
-   if(!legacy.error&&legacy.data?.length)blocks=legacy.data.map(x=>({type:'line',html:'<a href="#recipe-'+x.recipe_id+'" data-recipe-id="'+x.recipe_id+'">'+esc(x.custom_label||x.cc_recipes?.name||'Recipe')+'</a>'}));
+ // Use the relational menu-item list as the authoritative recipe-link index.
+ // This also repairs older/build-generated document lines that contain a name but no anchor.
+ let menuItems=[];
+ if(menu.id){
+   const linked=await supabase.from('cc_menu_items').select('sort_order,custom_label,section,recipe_id').eq('menu_id',menu.id).order('sort_order');
+   if(!linked.error)menuItems=linked.data||[];
  }
+ const documentRecipeIds=blocks.flatMap(b=>{
+   if(b.type==='divider')return [];
+   const node=document.createElement('div');node.innerHTML=String(b.html||'');
+   return [...node.querySelectorAll('a[data-recipe-id],a[href*="#recipe-"]')].map(a=>Number(a.dataset.recipeId||((a.getAttribute('href')||'').match(/#recipe-(\d+)/)||[])[1])).filter(Boolean);
+ });
+ for(const id of documentRecipeIds)if(!menuItems.some(x=>Number(x.recipe_id)===id))menuItems.push({recipe_id:id,custom_label:null,section:null,sort_order:menuItems.length});
+ const recipeIds=[...new Set(menuItems.map(x=>Number(x.recipe_id)).filter(Boolean))];
+ let recipeById=new Map();
+ if(recipeIds.length){
+   const fetched=await supabase.from('cc_recipes').select('id,name,description,cuisine,country,region,diet,dietary_tags').in('id',recipeIds);
+   if(!fetched.error)recipeById=new Map((fetched.data||[]).map(r=>[Number(r.id),r]));
+ }
+ if(!blocks.length&&menuItems.length){
+   blocks=menuItems.map(x=>({type:'line',html:'<a href="#recipe-'+x.recipe_id+'" data-recipe-id="'+x.recipe_id+'">'+esc(x.custom_label||recipeById.get(Number(x.recipe_id))?.name||'Recipe')+'</a>'}));
+ }
+ const recipeTags=r=>{
+   const raw=[r?.diet,r?.dietary_tags].flatMap(v=>Array.isArray(v)?v:(v?[v]:[]));
+   return [...new Set(raw.map(x=>String(x||'').trim()).filter(Boolean))];
+ };
+ const plainDescription=value=>{
+   const node=document.createElement('div');node.innerHTML=String(value||'').replace(/<\/?[a-z][^>]*>/gi,' ');
+   return (node.textContent||'').replace(/\s+/g,' ').trim();
+ };
+ const enrichedBlocks=blocks.map(b=>{
+   if(b.type==='divider')return b;
+   const clean=cleanHtml(String(b.html||''));const probe=document.createElement('div');probe.innerHTML=clean;
+   let id=Number(probe.querySelector('a[data-recipe-id]')?.dataset.recipeId||((probe.querySelector('a[href*="#recipe-"]')?.getAttribute('href')||'').match(/#recipe-(\d+)/)||[])[1])||0;
+   let item=menuItems.find(x=>Number(x.recipe_id)===id);
+   if(!item){
+     const visible=(probe.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+     item=menuItems.find(x=>{
+       const name=String(x.custom_label||recipeById.get(Number(x.recipe_id))?.name||'').trim().toLowerCase();
+       return name&&(visible===name||visible.startsWith(name+' ')||visible.startsWith(name+' -'));
+     });
+     if(item)id=Number(item.recipe_id);
+   }
+   const recipe=recipeById.get(id);if(!item||!recipe)return b;
+   const recipeName=String(item.custom_label||recipe.name||'Recipe');
+   const cuisine=String(recipe.cuisine||recipe.country||recipe.region||'').trim();
+   const tags=recipeTags(recipe);
+   const meta=[...(cuisine?[cuisine]:[]),...tags].map(v=>'<span>'+esc(v)+'</span>').join('');
+   const description=plainDescription(recipe.description);
+   return {type:'line',html:'<p class="cc-menu-recipe-line"><a href="#recipe-'+id+'" data-recipe-id="'+id+'">'+esc(recipeName)+'</a>'+(meta?'<span class="cc-menu-recipe-meta">'+meta+'</span>':'')+(description?'<span class="cc-menu-recipe-description">'+esc(description)+'</span>':'')+'</p>'};
+ });
+ blocks=enrichedBlocks;
  const body=blocks.map(b=>{
    if(b.type==='divider')return '<hr class="cc-menu-view-divider">';
    const html=cleanHtml(String(b.html||'')).replace(/↑\s*↓\s*×/g,'').trim();
    if(!html||/^<br\s*\/?\s*>$/i.test(html))return '';
-   return '<div class="cc-menu-view-line">'+html+'</div>';
+   const probe=document.createElement('div');probe.innerHTML=html;
+   const label=(probe.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+   const courseLabels=new Set(['starter','starters','appetizer','appetizers','appetiser','appetisers','main','mains','main course','main courses','entree','entrée','dessert','desserts','soup','soups','salad','salads','side','sides','bread','snack','snacks','breakfast','brunch']);
+   const kind=courseLabels.has(label)&&!probe.querySelector('a')?'cc-menu-view-course':(probe.querySelector('a[data-recipe-id]')?'cc-menu-view-recipe':'');
+   return '<div class="cc-menu-view-line '+kind+'">'+html+'</div>';
  }).join('');
  const date=formatMenuDate(menu.menu_date||'');
- d.innerHTML='<header class="cc-menu-view-head"><button type="button" class="cc-menu-view-close" aria-label="Close">×</button><p class="eyebrow">COOKING CONFIDENTIAL · MENU</p><h2>'+esc(menu.name||'Menu')+'</h2><div class="cc-menu-view-meta">'+(menu.occasion?esc(menu.occasion):'')+(menu.occasion&&date?' · ':'')+esc(date)+'</div></header><main class="cc-menu-view-body">'+(body||'<p class="small-note">This menu has no saved menu lines.</p>')+'</main><footer class="cc-menu-view-actions"><button type="button" class="secondary" data-view-fav>'+(menu.is_favourite?'★ Remove favourite':'☆ Add to favourites')+'</button><button type="button" class="secondary" data-view-share>Share</button><button type="button" class="secondary" data-view-print>Print</button><button type="button" class="primary" data-view-edit>Edit menu</button></footer>';
+ d.innerHTML='<header class="cc-menu-view-head"><button type="button" class="cc-menu-view-close" aria-label="Close">×</button><p class="eyebrow">COOKING CONFIDENTIAL · MENU</p><h2>'+esc(menu.name||'Menu')+'</h2><div class="cc-menu-view-meta">'+(menu.occasion?esc(menu.occasion):'')+(menu.occasion&&date?' · ':'')+esc(date)+'</div></header><main class="cc-menu-view-body">'+(body||'<p class="small-note">This menu has no saved menu lines.</p>')+'</main><footer class="cc-menu-view-actions"><button type="button" class="secondary cc-favourite-toggle" data-view-fav aria-label="'+(menu.is_favourite?'Remove from favourites':'Add to favourites')+'" title="'+(menu.is_favourite?'Remove from favourites':'Add to favourites')+'">'+(menu.is_favourite?'♥':'♡')+'</button><button type="button" class="secondary" data-view-share>Share</button><button type="button" class="secondary" data-view-print>Print</button><button type="button" class="primary" data-view-print-recipes>Menu + Recipes</button><button type="button" class="primary" data-view-edit>Edit menu</button></footer>';
  if(!d.isConnected)document.body.appendChild(d);
  d.querySelector('.cc-menu-view-close').onclick=()=>d.close();
  d.querySelector('[data-view-fav]').onclick=async()=>{
@@ -613,11 +917,12 @@ async function showMenu(menu){
    menu.is_favourite=Boolean(result.data?.is_favourite);
    const cached=(window.ccMenus||[]).find(x=>Number(x.id)===Number(menu.id));
    if(cached)cached.is_favourite=menu.is_favourite;
-   d.querySelector('[data-view-fav]').textContent=menu.is_favourite?'★ Remove favourite':'☆ Add to favourites';
+   d.querySelector('[data-view-fav]').textContent=menu.is_favourite?'♥':'♡';d.querySelector('[data-view-fav]').setAttribute('aria-label',menu.is_favourite?'Remove from favourites':'Add to favourites');d.querySelector('[data-view-fav]').title=menu.is_favourite?'Remove from favourites':'Add to favourites';
    window.ccRenderMenus?.();
  };
  d.querySelector('[data-view-share]').onclick=()=>shareMenu(menu);
  d.querySelector('[data-view-print]').onclick=()=>printMenuDocument(menu);
+ d.querySelector('[data-view-print-recipes]').onclick=()=>shareMenuWithRecipes(menu);
  d.querySelector('[data-view-edit]').onclick=()=>{d.close();openEditor(menu)};
  d.querySelector('.cc-menu-view-body').querySelectorAll('a[data-recipe-id]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const id=Number(link.dataset.recipeId);const recipeTab=window.open('about:blank','_blank');if(!recipeTab){window.ccShowError?.('Please allow pop-ups for Cooking Confidential to open a linked recipe in a new tab.','Pop-up blocked');return}if(window.ccOpenRecipePrintWindow)window.ccOpenRecipePrintWindow(id,recipeTab);else{recipeTab.close();window.ccShowError?.('The recipe viewer is still loading. Please try again.','Recipe viewer unavailable')}}));
  if(!d.open)d.showModal();
