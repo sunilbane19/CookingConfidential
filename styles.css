@@ -459,3 +459,8 @@ dialog .dialog-card{box-sizing:border-box;max-width:100%;min-width:0;overflow-x:
 .cc-cook-ingredient-list input:checked+span{text-decoration:line-through;color:var(--muted)}
 .cc-cook-back{margin-top:22px}
 @media(max-width:600px){#detailDialog.cc-cooking-mode{max-width:100vw;width:100vw;max-height:96dvh;border-radius:16px}#detailDialog.cc-cooking-mode .dialog-card{padding:24px 20px}.cc-cook-full-method{font-size:21px;line-height:1.55}}
+
+/* Promoted menu-card action sizing from tested staging. */
+.cc-menu-library-grid .cc-menu-card-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-items:stretch!important}
+.cc-menu-library-grid .cc-menu-card-actions button{width:100%!important;min-width:0!important;min-height:40px!important;height:40px!important;box-sizing:border-box!important;padding:8px 5px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-size:12px!important}
+.cc-menu-library-grid .cc-menu-card-actions .cc-favourite{font-size:20px!important;line-height:1!important}

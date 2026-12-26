@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f6f1e8">
 <title>Cooking Confidential · Admin</title>
 <script>(function(){const p=location.pathname.split('/').filter(Boolean);const b=location.hostname.endsWith('github.io')&&p[0]?'/'+p[0]+'/':'/';document.write('<base href="'+b+'">')})();</script>
-<link rel="stylesheet" href="styles.css?v=1.4.85">
+<link rel="stylesheet" href="styles.css?v=1.4.52">
 <style>
 body{min-height:100vh}
 .admin-main{max-width:1000px;margin:0 auto;padding:28px 28px 60px}
@@ -61,11 +61,12 @@ body{min-height:100vh}
 <div id="adminState" class="admin-card">Checking administrator access…</div>
 <div id="adminContent" hidden>
 <div class="admin-head">
-<div><p class="eyebrow">COOKING CONFIDENTIAL</p><h1>Admin</h1><p class="small-note">Manage users and protect your recipe collection.</p></div>
+<div><p class="eyebrow">COOKING CONFIDENTIAL</p><h1>Admin</h1><p class="small-note">Staging test: choose Users or Backup / Restore below.</p></div>
 </div>
 <nav class="admin-section-nav" aria-label="Admin sections">
 <button type="button" class="secondary admin-nav-button active" data-admin-section="users" aria-selected="true">Users</button>
 <button type="button" class="secondary admin-nav-button" data-admin-section="backup" aria-selected="false">Backup / Restore</button>
+<button type="button" class="secondary admin-nav-button" data-admin-section="aiUsage" aria-selected="false">AI Usage</button>
 </nav>
 <section class="admin-section-panel" id="adminUsersPanel">
 <section class="admin-card">
@@ -81,6 +82,13 @@ body{min-height:100vh}
 <section class="admin-card">
 <h2>Users</h2>
 <div id="memberList"></div>
+</section>
+</section>
+<section class="admin-section-panel" id="adminAiUsagePanel" hidden>
+<section class="admin-card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Groq AI usage</h2><p class="admin-note">Recorded token consumption and estimated API cost for Cooking Confidential AI features. Costs use current standard model rates and are estimates.</p></div><button class="secondary" id="ccRefreshAiUsage" type="button">Refresh</button></div>
+<div id="ccAiUsageSummary" class="admin-note" style="margin:14px 0">Loading AI usage…</div>
+<div id="ccAiUsageTable" style="overflow:auto"></div>
 </section>
 </section>
 <section class="admin-section-panel" id="adminBackupPanel" hidden>
@@ -112,8 +120,8 @@ body{min-height:100vh}
 </section>
 </div>
 </main>
-<script type="module" src="ui-messages.js?v=1.0.1"></script><script type="module" src="admin.js?v=1.0.6"></script>
-<script>document.addEventListener("click",function(e){if(e.target&&e.target.id==="ccDownloadBackup"){var s=document.getElementById("ccBackupProgress");if(s){s.textContent="Download button click received. Waiting for backup module…";s.style.display="block";setTimeout(function(){if(s.textContent==="Download button click received. Waiting for backup module…"){s.textContent="The backup script did not respond. Refresh the page and try the backup again. If the problem continues, note the message shown here.";s.className="cc-backup-progress error";}},1800);}}},true);</script><script type="module">
+<script type="module" src="ui-messages.js?v=1.0.1"></script><script type="module" src="admin.js?v=1.0.7"></script>
+<script>document.addEventListener("click",function(e){if(e.target&&e.target.id==="ccDownloadBackup"){var s=document.getElementById("ccBackupProgress");if(s){s.textContent="Download button click received. Waiting for backup module…";s.style.display="block";setTimeout(function(){if(s.textContent==="Download button click received. Waiting for backup module…"){s.textContent="The backup script did not respond. Please send this message and a screenshot to support.";s.className="cc-backup-progress error";}},1800);}}},true);</script><script type="module">
 (async()=>{
   const status=document.getElementById('ccBackupProgress');
   try{
